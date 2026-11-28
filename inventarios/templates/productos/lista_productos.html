@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Productos - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Productos</h1>
+        {% if puede_almacen %}
+        <a class="btn" href="{% url 'agregar_producto' %}">Nuevo producto</a>
+        {% endif %}
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar producto...">
+        <select name="categoria">
+            <option value="">Categorías</option>
+            {% for cat in categorias %}
+            <option value="{{ cat.id }}" {% if categoria_seleccionada == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+            {% endfor %}
+        </select>
+        {% if puede_almacen %}
+        <select name="proveedor">
+            <option value="">Proveedores</option>
+            {% for pr in proveedores %}
+            <option value="{{ pr.id }}" {% if proveedor_seleccionado == pr.id|stringformat:"s" %}selected{% endif %}>{{ pr.nombre }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <label class="check">
+            <input type="checkbox" name="bajo_stock" value="1" {% if bajo_stock %}checked{% endif %}>
+            Stock bajo
+        </label>
+        <button class="btn btn-sm" type="submit">Filtrar</button>
+        {% if q or categoria_seleccionada or proveedor_seleccionado or bajo_stock %}
+        <a class="btn btn-sm btn-secondary" href="{% url 'ver_productos' %}">Limpiar</a>
+        {% endif %}
+    </form>
+
+    {% if productos %}
+    <table>
+        <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            {% if puede_almacen %}<th>Proveedor</th><th>Compra</th>{% endif %}
+            <th>Precio</th>
+            <th>Stock</th>
+            {% if puede_almacen %}<th></th>{% endif %}
+        </tr>
+        {% for producto in productos %}
+        <tr class="{% if producto.stock <= umbral_stock_bajo %}low-stock-row{% endif %}">
+            <td><span class="sku">{{ producto.codigo }}</span></td>
+            <td>
+                <strong>{{ producto.nombre }}</strong>
+                <div style="font-size:0.8rem; color:#64748b;">{{ producto.descripcion }}</div>
+            </td>
+            <td>{{ producto.categoria.nombre }}</td>
+            {% if puede_almacen %}
+            <td>{{ producto.proveedor.nombre|default:"-" }}</td>
+            <td>S/ {{ producto.precio_compra }}</td>
+            {% endif %}
+            <td>
+                {% if producto.precio_final < producto.precio_venta %}
+                <span style="text-decoration:line-through; color:#94a3b8; font-size:0.82rem;">S/ {{ producto.precio_venta }}</span>
+                <strong>S/ {{ producto.precio_final }}</strong>
+                {% else %}
+                S/ {{ producto.precio_venta }}
+                {% endif %}
+            </td>
+            <td>
+                {% if producto.stock <= umbral_stock_bajo %}
+                <span class="badge badge-danger">{{ producto.stock }} {{ producto.unidad_medida }}</span>
+                {% else %}
+                <span class="badge badge-ok">{{ producto.stock }} {{ producto.unidad_medida }}</span>
+                {% endif %}
+            </td>
+            {% if puede_almacen %}
+            <td class="actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_producto' producto.id %}">Editar</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_producto' producto.id %}">Eliminar</a>
+            </td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        <div class="actions">
+            {% if page_obj.has_previous %}
+            <a class="btn btn-sm btn-secondary" href="?page={{ page_obj.previous_page_number }}{{ extra_query }}">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn btn-sm" href="?page={{ page_obj.next_page_number }}{{ extra_query }}">Siguiente</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="empty">No se encontraron productos.</p>
+    {% endif %}
+</div>
+{% endblock %}

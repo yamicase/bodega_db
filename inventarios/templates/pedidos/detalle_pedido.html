@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Pedido #{{ pedido.id }} - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <div>
+            <h1>Pedido #{{ pedido.id }}</h1>
+            <p style="color:#64748b; margin: 0.35rem 0 0 0;">
+                Cliente: <strong>{{ pedido.cliente }}</strong> &middot;
+                Empleado: <strong>{{ pedido.empleado }}</strong> &middot;
+                {{ pedido.fecha_pedido|date:"d/m/Y" }} {{ pedido.hora_pedido|time:"H:i" }}
+            </p>
+        </div>
+        <div class="actions">
+            <span style="font-size: 1.35rem; font-weight: 700; color: #16a34a; margin-right: 0.5rem;">Total: S/ {{ pedido.total }}</span>
+            <a class="btn btn-sm btn-secondary" href="{% url 'editar_pedido' pedido.id %}">Editar</a>
+            <a class="btn btn-sm btn-secondary" href="{% url 'ver_pedidos' %}">Volver</a>
+        </div>
+    </div>
+
+    <h2 style="font-size: 1.05rem; margin-top: 1.25rem;">Productos</h2>
+    {% if detalles %}
+    <table>
+        <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio</th>
+            <th>Subtotal</th>
+            <th></th>
+        </tr>
+        {% for d in detalles %}
+        <tr>
+            <td><strong>{{ d.producto.nombre }}</strong></td>
+            <td>{{ d.cantidad }} {{ d.producto.unidad_medida }}</td>
+            <td>S/ {{ d.precio_unitario }}</td>
+            <td><strong>S/ {{ d.subtotal }}</strong></td>
+            <td>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_detalle_pedido' d.id %}">Quitar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty">Este pedido aún no tiene productos.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Agregar producto</h2>
+    <form method="POST" class="crud-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn" type="submit">Agregar</button>
+    </form>
+</div>
+{% endblock %}

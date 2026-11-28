@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+{% block title %}Auditoría - Mi Bodega{% endblock %}
+{% block content %}
+<div class="header-row" style="margin-bottom: 1.25rem;">
+    <h1>Auditoría de ventas</h1>
+    <a class="btn btn-success" href="{% url 'exportar_ventas_excel' %}{{ query_export }}">Exportar Excel</a>
+</div>
+
+<form method="GET" class="filter-bar" style="background:#fff;">
+    <div>
+        <label style="font-size:0.8rem; color:#64748b; display:block; margin-bottom:0.2rem;">Desde</label>
+        <input type="date" name="desde" value="{{ desde }}" style="padding:0.45rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px;">
+    </div>
+    <div>
+        <label style="font-size:0.8rem; color:#64748b; display:block; margin-bottom:0.2rem;">Hasta</label>
+        <input type="date" name="hasta" value="{{ hasta }}" style="padding:0.45rem 0.65rem; border:1px solid #cbd5e1; border-radius:6px;">
+    </div>
+    <div>
+        <label style="font-size:0.8rem; color:#64748b; display:block; margin-bottom:0.2rem;">Empleado</label>
+        <select name="empleado">
+            <option value="">Todos</option>
+            {% for emp in empleados %}
+            <option value="{{ emp.id }}" {% if empleado_seleccionado == emp.id|stringformat:"s" %}selected{% endif %}>{{ emp }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label style="font-size:0.8rem; color:#64748b; display:block; margin-bottom:0.2rem;">Categoría</label>
+        <select name="categoria">
+            <option value="">Todas</option>
+            {% for cat in categorias %}
+            <option value="{{ cat.id }}" {% if categoria_seleccionada == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div style="align-self:flex-end; display:flex; gap:0.4rem;">
+        <button class="btn btn-sm" type="submit" style="padding:0.52rem 0.9rem;">Filtrar</button>
+        {% if desde or hasta or empleado_seleccionado or categoria_seleccionada %}
+        <a class="btn btn-sm btn-secondary" href="{% url 'auditoria_ventas' %}" style="padding:0.52rem 0.9rem;">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="grid">
+    <div class="stat">
+        <div>Ingresos</div>
+        <div class="num">S/ {{ ingresos|floatformat:2 }}</div>
+    </div>
+    <div class="stat">
+        <div>Costo</div>
+        <div class="num" style="color:#475569;">S/ {{ costos|floatformat:2 }}</div>
+    </div>
+    <div class="stat">
+        <div>Ganancia ({{ margen_pct|floatformat:1 }}%)</div>
+        <div class="num" style="color:#16a34a;">S/ {{ ganancia|floatformat:2 }}</div>
+    </div>
+    <div class="stat">
+        <div>Ventas</div>
+        <div class="num">{{ num_ventas }}</div>
+    </div>
+    <div class="stat">
+        <div>Ticket promedio</div>
+        <div class="num">S/ {{ ticket_promedio|floatformat:2 }}</div>
+    </div>
+    <div class="stat">
+        <div>Unidades</div>
+        <div class="num">{{ unidades }}</div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
+    <div class="card" style="margin-bottom:0;">
+        <h2 style="font-size:1.05rem; margin-bottom:0.85rem;">Evolución diaria de ingresos</h2>
+        <canvas id="chart-dias" height="220" style="width:100%;"></canvas>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+        <h2 style="font-size:1.05rem; margin-bottom:0.85rem;">Ingresos por categoría</h2>
+        <canvas id="chart-categorias" height="220" style="width:100%;"></canvas>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
+    <div class="card" style="margin-bottom:0;">
+        <h2 style="font-size:1.05rem; margin-bottom:0.5rem;">Ventas por empleado</h2>
+        <table>
+            <tr>
+                <th>Empleado</th>
+                <th>Ventas</th>
+                <th>Unidades</th>
+                <th>Ingresos</th>
+                <th>Ganancia</th>
+                <th>Ticket prom.</th>
+            </tr>
+            {% for e in por_empleado %}
+            <tr>
+                <td><strong>{{ e.nombre }} {{ e.apellido }}</strong></td>
+                <td>{{ e.ventas }}</td>
+                <td>{{ e.unidades }}</td>
+                <td>S/ {{ e.ingresos|floatformat:2 }}</td>
+                <td style="color:#15803d; font-weight:600;">S/ {{ e.ganancia|floatformat:2 }}</td>
+                <td>S/ {{ e.ticket_promedio|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="empty">Sin registros.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+        <h2 style="font-size:1.05rem; margin-bottom:0.5rem;">Productos más vendidos</h2>
+        <table>
+            <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Unid.</th>
+                <th>Ingresos</th>
+                <th>Ganancia</th>
+            </tr>
+            {% for p in top_productos %}
+            <tr>
+                <td><span class="sku">{{ p.codigo }}</span></td>
+                <td><strong>{{ p.nombre }}</strong></td>
+                <td>{{ p.unidades }}</td>
+                <td>S/ {{ p.ingresos|floatformat:2 }}</td>
+                <td style="color:#15803d; font-weight:600;">S/ {{ p.ganancia|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="empty">Sin registros.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="font-size:1.05rem; margin-bottom:0.5rem;">Detalle reciente de operaciones</h2>
+    <table>
+        <tr>
+            <th>Pedido</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Empleado</th>
+            <th>Producto</th>
+            <th>Cant.</th>
+            <th>Precio</th>
+            <th>Subtotal</th>
+        </tr>
+        {% for d in ultimos_detalles %}
+        <tr>
+            <td><a href="{% url 'detalle_pedido' d.pedido_id %}" style="color:#2563eb; font-weight:600; text-decoration:none;">#{{ d.pedido_id }}</a></td>
+            <td>{{ d.pedido.fecha_pedido|date:"d/m/Y" }} {{ d.pedido.hora_pedido|time:"H:i" }}</td>
+            <td>{{ d.pedido.cliente }}</td>
+            <td>{{ d.pedido.empleado }}</td>
+            <td>{{ d.producto.nombre }}</td>
+            <td>{{ d.cantidad }}</td>
+            <td>S/ {{ d.precio_unitario }}</td>
+            <td><strong>S/ {{ d.subtotal }}</strong></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty">No hay movimientos en este rango.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+<script>
+const SERIE_DIAS = {{ serie_dias_json|safe }};
+const SERIE_CATS = {{ serie_categorias_json|safe }};
+
+function prepararCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || 460;
+    const h = 220;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    return { ctx, w, h };
+}
+
+function dibujarLinea(id, datos) {
+    const canvas = document.getElementById(id);
+    if (!canvas || !datos.length) return;
+    const { ctx, w, h } = prepararCanvas(canvas);
+    const padL = 52, padR = 16, padT = 16, padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxVal = Math.max(...datos.map(d => d.ingresos), 10) * 1.12;
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px system-ui, sans-serif';
+    for (let i = 0; i <= 4; i++) {
+        const y = padT + plotH - (i / 4) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText('S/ ' + Math.round((i / 4) * maxVal), 4, y + 4);
+    }
+
+    const pts = datos.map((d, idx) => ({
+        x: padL + (datos.length === 1 ? plotW / 2 : (idx / (datos.length - 1)) * plotW),
+        y: padT + plotH - (d.ingresos / maxVal) * plotH,
+        fecha: d.fecha,
+    }));
+
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, padT + plotH);
+    pts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+    ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    const salto = Math.max(1, Math.ceil(pts.length / 7));
+    ctx.fillStyle = '#475569';
+    pts.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563eb';
+        ctx.fill();
+        if (i % salto === 0 || i === pts.length - 1) {
+            ctx.fillStyle = '#64748b';
+            ctx.fillText(p.fecha, p.x - 14, h - 10);
+        }
+    });
+}
+
+function dibujarBarrasHorizontales(id, datos) {
+    const canvas = document.getElementById(id);
+    if (!canvas || !datos.length) return;
+    const top = datos.slice(0, 7);
+    const { ctx, w, h } = prepararCanvas(canvas);
+    const padL = 135, padR = 62, padT = 8, padB = 12;
+    const plotW = Math.max(60, w - padL - padR);
+    const rowH = (h - padT - padB) / top.length;
+    const maxVal = Math.max(...top.map(d => d.ingresos), 10);
+
+    ctx.font = '11.5px system-ui, sans-serif';
+    top.forEach((d, idx) => {
+        const y = padT + idx * rowH;
+        const barH = Math.min(18, rowH * 0.62);
+        const barW = (d.ingresos / maxVal) * plotW;
+        const label = d.nombre.length > 19 ? d.nombre.slice(0, 18) + '…' : d.nombre;
+
+        ctx.fillStyle = '#334155';
+        ctx.fillText(label, 4, y + barH / 2 + 6);
+
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.roundRect(padL, y + 2, barW, barH, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('S/ ' + Math.round(d.ingresos), padL + barW + 6, y + barH / 2 + 6);
+    });
+}
+
+window.addEventListener('load', () => {
+    dibujarLinea('chart-dias', SERIE_DIAS);
+    dibujarBarrasHorizontales('chart-categorias', SERIE_CATS);
+});
+window.addEventListener('resize', () => {
+    dibujarLinea('chart-dias', SERIE_DIAS);
+    dibujarBarrasHorizontales('chart-categorias', SERIE_CATS);
+});
+</script>
+{% endblock %}

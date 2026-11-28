@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Empleados - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Empleados</h1>
+        <a class="btn" href="{% url 'agregar_empleado' %}">Nuevo empleado</a>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar empleado...">
+        <button class="btn btn-sm" type="submit">Buscar</button>
+        {% if q %}<a class="btn btn-sm btn-secondary" href="{% url 'ver_empleados' %}">Limpiar</a>{% endif %}
+    </form>
+
+    {% if empleados %}
+    <table>
+        <tr>
+            <th>Nombre</th>
+            <th>Rol</th>
+            <th>Usuario</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Salario</th>
+            <th></th>
+        </tr>
+        {% for e in empleados %}
+        <tr>
+            <td><strong>{{ e.nombre }} {{ e.apellido }}</strong></td>
+            <td><span class="badge badge-info">{{ e.get_rol_display }}</span></td>
+            <td>
+                {% if e.usuario %}
+                <span class="sku">{{ e.usuario.username }}</span>
+                {% else %}
+                <span style="color:#94a3b8;">-</span>
+                {% endif %}
+            </td>
+            <td>{{ e.telefono|default:"-" }}</td>
+            <td>{{ e.email|default:"-" }}</td>
+            <td>{% if e.salario %}S/ {{ e.salario }}{% else %}-{% endif %}</td>
+            <td class="actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_empleado' e.id %}">Editar</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_empleado' e.id %}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty">No hay empleados registrados.</p>
+    {% endif %}
+</div>
+{% endblock %}

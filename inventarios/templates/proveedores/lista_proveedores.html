@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Proveedores - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Proveedores</h1>
+        <a class="btn" href="{% url 'agregar_proveedor' %}">Nuevo proveedor</a>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar proveedor...">
+        <button class="btn btn-sm" type="submit">Buscar</button>
+        {% if q %}<a class="btn btn-sm btn-secondary" href="{% url 'ver_proveedores' %}">Limpiar</a>{% endif %}
+    </form>
+
+    {% if proveedores %}
+    <table>
+        <tr>
+            <th>Nombre</th>
+            <th>Productos</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Dirección</th>
+            <th></th>
+        </tr>
+        {% for pr in proveedores %}
+        <tr>
+            <td><strong>{{ pr.nombre }}</strong></td>
+            <td>
+                <a href="{% url 'ver_productos' %}?proveedor={{ pr.id }}" style="color:#2563eb; font-weight:600; text-decoration:none;">
+                    {{ pr.num_productos }}
+                </a>
+            </td>
+            <td>{{ pr.telefono|default:"-" }}</td>
+            <td>{{ pr.email|default:"-" }}</td>
+            <td>{{ pr.direccion }}</td>
+            <td class="actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_proveedor' pr.id %}">Editar</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_proveedor' pr.id %}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty">No hay proveedores registrados.</p>
+    {% endif %}
+</div>
+{% endblock %}

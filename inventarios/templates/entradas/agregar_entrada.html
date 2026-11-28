@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Nueva entrada - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Nueva entrada</h1>
+        <a class="btn btn-secondary" href="{% url 'ver_entradas' %}">Volver</a>
+    </div>
+    <form method="POST" class="crud-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="actions">
+            <button class="btn btn-success" type="submit">Guardar</button>
+            <a class="btn btn-secondary" href="{% url 'ver_entradas' %}">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

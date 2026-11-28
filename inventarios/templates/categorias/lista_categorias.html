@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Categorías - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Categorías</h1>
+        <a class="btn" href="{% url 'agregar_categoria' %}">Nueva categoría</a>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar categoría...">
+        <button class="btn btn-sm" type="submit">Buscar</button>
+        {% if q %}<a class="btn btn-sm btn-secondary" href="{% url 'ver_categorias' %}">Limpiar</a>{% endif %}
+    </form>
+
+    {% if categorias %}
+    <table>
+        <tr>
+            <th>Nombre</th>
+            <th>Descripción</th>
+            <th></th>
+        </tr>
+        {% for c in categorias %}
+        <tr>
+            <td><strong>{{ c.nombre }}</strong></td>
+            <td>{{ c.descripcion }}</td>
+            <td class="actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_categoria' c.id %}">Editar</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_categoria' c.id %}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty">No hay categorías registradas.</p>
+    {% endif %}
+</div>
+{% endblock %}

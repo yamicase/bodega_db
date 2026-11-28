@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Inicio - Mi Bodega{% endblock %}
+{% block content %}
+<div class="header-row" style="margin-bottom: 1.25rem;">
+    <h1>Inicio</h1>
+    <div class="actions">
+        {% if puede_ventas %}
+        <a class="btn btn-success" href="{% url 'venta_rapida' %}">Caja</a>
+        <a class="btn btn-secondary" href="{% url 'agregar_cliente' %}">Nuevo cliente</a>
+        {% endif %}
+        {% if puede_almacen %}
+        <a class="btn" href="{% url 'agregar_entrada' %}">Nueva entrada</a>
+        <a class="btn btn-secondary" href="{% url 'agregar_producto' %}">Nuevo producto</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid">
+    <div class="stat"><div>Productos</div><div class="num">{{ total_productos }}</div></div>
+    {% if puede_almacen %}
+    <div class="stat {% if total_stock_bajo > 0 %}stat-alert{% endif %}">
+        <div>Stock bajo</div>
+        <div class="num">{{ total_stock_bajo }}</div>
+    </div>
+    <div class="stat"><div>Categorías</div><div class="num">{{ total_categorias }}</div></div>
+    <div class="stat"><div>Proveedores</div><div class="num">{{ total_proveedores }}</div></div>
+    {% endif %}
+    {% if puede_ventas %}
+    <div class="stat"><div>Clientes</div><div class="num">{{ total_clientes }}</div></div>
+    <div class="stat"><div>Pedidos</div><div class="num">{{ total_pedidos }}</div></div>
+    {% endif %}
+    {% if es_admin %}
+    <div class="stat"><div>Empleados</div><div class="num">{{ total_empleados }}</div></div>
+    {% endif %}
+</div>
+
+{% if puede_ventas and pedidos_recientes %}
+<div class="card">
+    <div class="header-row">
+        <h2>Últimas ventas</h2>
+        <a class="btn btn-sm" href="{% url 'ver_pedidos' %}">Ver todas</a>
+    </div>
+    <table>
+        <tr>
+            <th>Pedido</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Atendido por</th>
+            <th>Total</th>
+            <th></th>
+        </tr>
+        {% for ped in pedidos_recientes %}
+        <tr>
+            <td><strong>#{{ ped.id }}</strong></td>
+            <td>{{ ped.fecha_pedido|date:"d/m/Y" }} {{ ped.hora_pedido|time:"H:i" }}</td>
+            <td>{{ ped.cliente }}</td>
+            <td>{{ ped.empleado }}</td>
+            <td><strong>S/ {{ ped.total }}</strong></td>
+            <td><a class="btn btn-sm" href="{% url 'detalle_pedido' ped.id %}">Ver</a></td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+{% if puede_almacen and productos_stock_bajo %}
+<div class="card card-danger">
+    <div class="header-row">
+        <h2>Productos por agotarse</h2>
+        <a class="btn btn-danger btn-sm" href="{% url 'ver_productos' %}?bajo_stock=1">Ver todos</a>
+    </div>
+    <table>
+        <tr>
+            <th>Código</th>
+            <th>Producto</th>
+            <th>Proveedor</th>
+            <th>Stock</th>
+            <th>Precio</th>
+            <th></th>
+        </tr>
+        {% for p in productos_stock_bajo %}
+        <tr class="low-stock-row">
+            <td><span class="sku">{{ p.codigo }}</span></td>
+            <td><strong>{{ p.nombre }}</strong></td>
+            <td>{{ p.proveedor.nombre|default:"-" }}</td>
+            <td><span class="badge badge-danger">{{ p.stock }} {{ p.unidad_medida }}</span></td>
+            <td>S/ {{ p.precio_venta }}</td>
+            <td class="actions">
+                <a class="btn btn-sm btn-success" href="{% url 'agregar_entrada' %}?producto={{ p.id }}">Reabastecer</a>
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_producto' p.id %}">Editar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+{% if puede_almacen and productos_recientes %}
+<div class="card">
+    <div class="header-row">
+        <h2>Productos recientes</h2>
+        <a class="btn btn-sm" href="{% url 'ver_productos' %}">Ver todos</a>
+    </div>
+    <table>
+        <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th></th>
+        </tr>
+        {% for p in productos_recientes %}
+        <tr class="{% if p.stock <= umbral_stock_bajo %}low-stock-row{% endif %}">
+            <td><span class="sku">{{ p.codigo }}</span></td>
+            <td>{{ p.nombre }}</td>
+            <td>{{ p.categoria.nombre }}</td>
+            <td>S/ {{ p.precio_final }}</td>
+            <td>
+                {% if p.stock <= umbral_stock_bajo %}
+                <span class="badge badge-danger">{{ p.stock }} {{ p.unidad_medida }}</span>
+                {% else %}
+                <span class="badge badge-ok">{{ p.stock }} {{ p.unidad_medida }}</span>
+                {% endif %}
+            </td>
+            <td class="actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_producto' p.id %}">Editar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+{% endblock %}

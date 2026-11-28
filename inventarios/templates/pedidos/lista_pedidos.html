@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Pedidos - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Pedidos</h1>
+        <div class="actions">
+            <a class="btn btn-success" href="{% url 'venta_rapida' %}">Caja</a>
+            <a class="btn btn-secondary" href="{% url 'agregar_pedido' %}">Nuevo pedido</a>
+        </div>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar pedido...">
+        <button class="btn btn-sm" type="submit">Buscar</button>
+        {% if q %}<a class="btn btn-sm btn-secondary" href="{% url 'ver_pedidos' %}">Limpiar</a>{% endif %}
+    </form>
+
+    {% if pedidos %}
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Cliente</th>
+            <th>Empleado</th>
+            <th>Total</th>
+            <th></th>
+        </tr>
+        {% for p in pedidos %}
+        <tr>
+            <td><strong>#{{ p.id }}</strong></td>
+            <td>{{ p.fecha_pedido|date:"d/m/Y" }}</td>
+            <td>{{ p.hora_pedido|time:"H:i" }}</td>
+            <td>{{ p.cliente }}</td>
+            <td>{{ p.empleado }}</td>
+            <td><strong>S/ {{ p.total }}</strong></td>
+            <td class="actions">
+                <a class="btn btn-sm" href="{% url 'detalle_pedido' p.id %}">Ver</a>
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_pedido' p.id %}">Editar</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_pedido' p.id %}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        <div class="actions">
+            {% if page_obj.has_previous %}
+            <a class="btn btn-sm btn-secondary" href="?page={{ page_obj.previous_page_number }}{{ extra_query }}">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn btn-sm" href="?page={{ page_obj.next_page_number }}{{ extra_query }}">Siguiente</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="empty">No hay pedidos registrados.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Clientes - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Clientes</h1>
+        <a class="btn" href="{% url 'agregar_cliente' %}">Nuevo cliente</a>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar cliente...">
+        <button class="btn btn-sm" type="submit">Buscar</button>
+        {% if q %}<a class="btn btn-sm btn-secondary" href="{% url 'ver_clientes' %}">Limpiar</a>{% endif %}
+    </form>
+
+    {% if clientes %}
+    <table>
+        <tr>
+            <th>Nombre</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Dirección</th>
+            <th></th>
+        </tr>
+        {% for c in clientes %}
+        <tr>
+            <td><strong>{{ c.nombre }} {{ c.apellido }}</strong></td>
+            <td>{{ c.telefono|default:"-" }}</td>
+            <td>{{ c.email|default:"-" }}</td>
+            <td>{{ c.direccion|default:"-" }}</td>
+            <td class="actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'editar_cliente' c.id %}">Editar</a>
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_cliente' c.id %}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty">No hay clientes registrados.</p>
+    {% endif %}
+</div>
+{% endblock %}

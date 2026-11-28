@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Caja - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Caja</h1>
+        <a class="btn btn-secondary" href="{% url 'ver_pedidos' %}">Pedidos</a>
+    </div>
+
+    <form method="POST" id="pos-form">
+        {% csrf_token %}
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+            <div>
+                <label style="display:block; font-weight:600; margin-bottom:0.35rem;">Cliente</label>
+                <select name="cliente" required style="width:100%; padding:0.55rem; border:1px solid #cbd5e1; border-radius:6px;">
+                    <option value="">Seleccionar cliente</option>
+                    {% for c in clientes %}
+                    <option value="{{ c.id }}" {% if forloop.first %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-weight:600; margin-bottom:0.35rem;">Empleado</label>
+                <select name="empleado" required style="width:100%; padding:0.55rem; border:1px solid #cbd5e1; border-radius:6px;">
+                    <option value="">Seleccionar empleado</option>
+                    {% for e in empleados %}
+                    <option value="{{ e.id }}" {% if empleado_actual_id == e.id %}selected{% elif not empleado_actual_id and forloop.first %}selected{% endif %}>{{ e }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-bar" style="background:#eff6ff; border-color:#bfdbfe;">
+            <input type="text" id="buscador-sku" placeholder="Buscar producto o código..." style="flex:1; min-width:240px;">
+            <select id="selector-producto" style="flex:2; min-width:260px;"></select>
+            <input type="number" id="input-cantidad" value="1" min="1" style="width:85px; padding:0.48rem; border:1px solid #cbd5e1; border-radius:6px;">
+            <button type="button" class="btn" id="btn-agregar">Agregar</button>
+        </div>
+
+        <table id="tabla-carrito">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Stock</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="carrito-body">
+                <tr><td colspan="7" class="empty">Sin productos agregados.</td></tr>
+            </tbody>
+        </table>
+
+        <div class="header-row" style="margin-top:1.5rem; padding-top:1rem; border-top:2px solid #e2e8f0;">
+            <div style="font-size:1.4rem; font-weight:700; color:#0f172a;">
+                Total: <span style="color:#16a34a;" id="total-pos">S/ 0.00</span>
+            </div>
+            <button type="submit" class="btn btn-success" style="font-size:1rem; padding:0.65rem 1.4rem;">Cobrar</button>
+        </div>
+    </form>
+</div>
+
+<script>
+const CATALOGO = {{ catalogo_json|safe }};
+const mapaProductos = new Map(CATALOGO.map(p => [p.id, p]));
+const carrito = new Map();
+
+const buscador = document.getElementById('buscador-sku');
+const selector = document.getElementById('selector-producto');
+const inputCant = document.getElementById('input-cantidad');
+const tbody = document.getElementById('carrito-body');
+const totalSpan = document.getElementById('total-pos');
+
+function poblarSelector(filtro = '') {
+    const q = filtro.trim().toLowerCase();
+    const filtrados = CATALOGO.filter(p =>
+        !q || p.codigo.toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q)
+    );
+    selector.innerHTML = '';
+    for (const p of filtrados.slice(0, 60)) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.codigo} - ${p.nombre} (S/ ${p.precio_base.toFixed(2)})`;
+        selector.appendChild(opt);
+    }
+}
+
+function calcularUnitario(prod, cant) {
+    let mejorPct = prod.pct_base;
+    for (const v of prod.volumen) {
+        if (cant >= v.min && v.pct > mejorPct) {
+            mejorPct = v.pct;
+        }
+    }
+    const unit = Math.round(prod.precio_base * (100 - mejorPct)) / 100;
+    return { unit, pct: mejorPct };
+}
+
+function renderCarrito() {
+    tbody.innerHTML = '';
+    if (carrito.size === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">Sin productos agregados.</td></tr>';
+        totalSpan.textContent = 'S/ 0.00';
+        return;
+    }
+    let suma = 0;
+    for (const [id, cant] of carrito.entries()) {
+        const p = mapaProductos.get(id);
+        const { unit, pct } = calcularUnitario(p, cant);
+        const sub = unit * cant;
+        suma += sub;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><span class="sku">${p.codigo}</span><input type="hidden" name="producto_id" value="${p.id}"></td>
+            <td><strong>${p.nombre}</strong></td>
+            <td>${p.stock} ${p.unidad}</td>
+            <td><input type="number" name="cantidad" value="${cant}" min="1" max="${p.stock}" data-id="${p.id}" class="cant-item" style="width:80px; padding:0.35rem; border:1px solid #cbd5e1; border-radius:5px;"></td>
+            <td>S/ ${unit.toFixed(2)} ${pct > 0 ? `<span class="badge badge-ok">-${pct}%</span>` : ''}</td>
+            <td><strong>S/ ${sub.toFixed(2)}</strong></td>
+            <td><button type="button" class="btn btn-sm btn-danger btn-quitar" data-id="${p.id}">Quitar</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+    totalSpan.textContent = 'S/ ' + suma.toFixed(2);
+}
+
+function agregarActual() {
+    const id = parseInt(selector.value, 10);
+    const cant = parseInt(inputCant.value, 10) || 1;
+    if (!id || !mapaProductos.has(id)) return;
+    const prod = mapaProductos.get(id);
+    const nuevaCant = Math.min(prod.stock, (carrito.get(id) || 0) + Math.max(1, cant));
+    carrito.set(id, nuevaCant);
+    inputCant.value = 1;
+    renderCarrito();
+}
+
+buscador.addEventListener('input', () => poblarSelector(buscador.value));
+buscador.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        agregarActual();
+        buscador.select();
+    }
+});
+document.getElementById('btn-agregar').addEventListener('click', agregarActual);
+
+tbody.addEventListener('input', (e) => {
+    if (e.target.classList.contains('cant-item')) {
+        const id = parseInt(e.target.dataset.id, 10);
+        const p = mapaProductos.get(id);
+        let c = parseInt(e.target.value, 10) || 1;
+        c = Math.max(1, Math.min(p.stock, c));
+        carrito.set(id, c);
+        renderCarrito();
+    }
+});
+
+tbody.addEventListener('click', (e) => {
+    if (e.target.classList.contains('btn-quitar')) {
+        carrito.delete(parseInt(e.target.dataset.id, 10));
+        renderCarrito();
+    }
+});
+
+poblarSelector();
+</script>
+{% endblock %}

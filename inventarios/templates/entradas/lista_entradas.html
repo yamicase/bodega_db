@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Entradas - Mi Bodega{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="header-row">
+        <h1>Entradas</h1>
+        <a class="btn btn-success" href="{% url 'agregar_entrada' %}">Nueva entrada</a>
+    </div>
+
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar...">
+        <button class="btn btn-sm" type="submit">Buscar</button>
+        {% if q %}<a class="btn btn-sm btn-secondary" href="{% url 'ver_entradas' %}">Limpiar</a>{% endif %}
+    </form>
+
+    {% if entradas %}
+    <table>
+        <tr>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th>Código</th>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Costo</th>
+            <th>Observaciones</th>
+            <th></th>
+        </tr>
+        {% for en in entradas %}
+        <tr>
+            <td>{{ en.fecha|date:"d/m/Y H:i" }}</td>
+            <td>{{ en.proveedor.nombre }}</td>
+            <td><span class="sku">{{ en.producto.codigo }}</span></td>
+            <td><strong>{{ en.producto.nombre }}</strong></td>
+            <td><span class="badge badge-ok">+{{ en.cantidad }} {{ en.producto.unidad_medida }}</span></td>
+            <td>S/ {{ en.costo_unitario }}</td>
+            <td>{{ en.observaciones|default:"-" }}</td>
+            <td class="actions">
+                <a class="btn btn-sm btn-danger" href="{% url 'eliminar_entrada' en.id %}">Eliminar</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        <div class="actions">
+            {% if page_obj.has_previous %}
+            <a class="btn btn-sm btn-secondary" href="?page={{ page_obj.previous_page_number }}{{ extra_query }}">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn btn-sm" href="?page={{ page_obj.next_page_number }}{{ extra_query }}">Siguiente</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="empty">No hay entradas registradas.</p>
+    {% endif %}
+</div>
+{% endblock %}
